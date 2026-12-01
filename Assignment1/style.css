@@ -159,7 +159,7 @@ body.about .s, body.about .s * { pointer-events: none !important; }
 body.about .center { transform: translateX(-120px); }   
 body.about #about  { opacity: 1; pointer-events: auto; }
 
-/* stroke 1*/
+/* strokes01: walk*/
 #walk {
   position: fixed;
   inset: 0;
@@ -193,9 +193,34 @@ body.walk #walk { opacity: 1; visibility: visible; }
 #tip circle { transform-box: fill-box; transform-origin: center; animation: tipPulse 1.8s ease-in-out infinite; }
 @keyframes tipPulse { 0%, 100% { transform: scale(.65); opacity: .55; } 50% { transform: scale(1.15); opacity: 1; } }
 
+/* stroke02: birthday*/
+#birthday {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  overflow-y: auto;
+  overflow-x: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .8s, visibility .8s; 
+  z-index: 5;
+}
+body.birthday #birthday { opacity: 1; visibility: visible; }
+#birthday::-webkit-scrollbar { display: none; }
+#birthday { overflow-x: auto; overflow-y: hidden; display: flex; }
 
+.htrack { position: relative; flex: none; height: 100%; aspect-ratio: 2700 / 1000; overflow: hidden; }
+.htrack > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+
+#trailB { fill: none; stroke: url(#tailFadeB); stroke-width: 18; stroke-linecap: round; filter: drop-shadow(0 1px 3px rgba(90, 60, 40, .3)); }
+
+#tipB { pointer-events: none; transition: opacity .5s; }
+#tipB circle { transform-box: fill-box; transform-origin: center; animation: tipPulse 1.8s ease-in-out infinite; }
+@keyframes tipPulse { 0%, 100% { transform: scale(.65); opacity: .55; } 50% { transform: scale(1.15); opacity: 1; } }
+
+/* photo */
 .ph { position: absolute; margin: 0; opacity: 0; transform: translateY(24px); transition: opacity 1s, transform 1s; }
-.ph img { display: block; width: 100%; height: auto; box-shadow: 0 10px 30px rgba(70, 50, 30, .22); }
+.ph img, .ph video { display: block; width: 100%; height: auto; box-shadow: 0 10px 30px rgba(70, 50, 30, .22); }
 .ph.in { opacity: 1; transform: none; }
 .ph.in.echo { opacity: .45; }                        
 .ph.echo img { filter: saturate(.5) brightness(1.08); }
@@ -204,7 +229,7 @@ body.walk #walk { opacity: 1; visibility: visible; }
 .note.in { opacity: 1; }
 .note .q { font-size: clamp(9px, 1.25vw, 13px); line-height: 1.45; color: var(--mute); margin: 0 0 8px; max-width: 11em; }
 .note .d { font: 600 clamp(6px, .8vw, 9px) var(--sans); letter-spacing: .12em; color: var(--orange-soft); }
-/* .cap { writing-mode: vertical-rl; font-size: clamp(10px, 1.4vw, 14px); letter-spacing: .3em; color: var(--mute); }  vertical version */
+.vcap { writing-mode: vertical-rl; font: 400 14px var(--zh, var(--sans)); letter-spacing: .3em; color: var(--mute); }
 .cap { writing-mode: vertical-rl; font-size: clamp(10px, 1.4vw, 14px); letter-spacing: .3em; color: var(--mute); }
 .walk-title { text-align: center; }
 .walk-title .wt-zh {
@@ -221,8 +246,17 @@ body.walk #walk { opacity: 1; visibility: visible; }
 }
 @media (max-width: 700px) { .walk-title .wt-zh { font-size: 38px; } }
 
+.vtile { cursor: pointer; }
+.vplay {
+  position: absolute; left: 50%; top: 50%;
+  width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  border-radius: 50%; background: rgba(248, 243, 231, .88);
+  display: grid; place-items: center;
+  opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+
 .edge { position: fixed; left: 0; bottom: 0; z-index: 8; display: none; }
-body.walk .edge { display: block; }
+body.walk .edge, body.birthday .edge{ display: block; }
 .nav {
   display: block;
   margin: 0 0 calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
@@ -252,7 +286,7 @@ body.walk .edge { display: block; }
   box-shadow: 0 6px 20px rgba(70, 50, 30, .2); }
 
 .float svg { width: 20px; height: 20px; }
-body.walk .float { display: grid; }
+body.walk .float, body.birthday .float { display: grid; }
 .float:hover, .float:focus-visible { transform: translateX(-3px); background: var(--orange); color: var(--bg); }
 
 #toast {

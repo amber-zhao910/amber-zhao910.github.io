@@ -1,6 +1,7 @@
 const PHOTOS = {
   p2: 'images/park-2.jpg',   
-  p4: 'images/park-4.jpg'
+  p4: 'images/park-4.jpg',
+  kids: 'images/bday-kids.jpg'
 };
 
 Object.values(PHOTOS).forEach(src => { new Image().src = src; });
@@ -32,12 +33,12 @@ groups.forEach((g, i) => {
   });
 });
 
-// need to wait for stroke to finish
+groups.filter(g => g.dataset.page).forEach(g => svg.appendChild(g));
 setTimeout(() => body.classList.add('ready'), 300 + groups.length * 280 + 800);
 
 
 // memory
-const visited = new Set(); // ids of strokes already opened
+const visited = new Set();
 const mark = id => visited.add(id);
 
 // Fade out
@@ -100,6 +101,14 @@ function unhover(g) {
   hidePhoto();
 }
 
+const pageVideo = document.getElementById('pageVideo');     
+let audioOK = false;                                         
+
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => {
+  audioOK = true;            
+  if (pageVideo) pageVideo.muted = false;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
+}, { once: true, passive: true }));
 
 /* intro text */
 const label = document.getElementById('label');
@@ -115,13 +124,23 @@ document.getElementById('remember').onclick = () => toggleAbout(false);
 
 // #walk shows walk page
 
-const walk  = document.getElementById('walk');
-const track = document.getElementById('track');
-const trail = document.getElementById('trail');
+// const walk  = document.getElementById('walk');
+// const track = document.getElementById('track');
+// const trail = document.getElementById('trail');
 const hint  = document.getElementById('hint');
-const tip = document.getElementById('tip');
+// const tip = document.getElementById('tip');
 
-function go(p) { location.hash = p; }                       // open a page
+function go(p) { location.hash = p; }                       
+function makeScene(cfg) {
+  const el    = document.getElementById(cfg.section);       
+  const track = document.getElementById(cfg.track);        
+  const trail = document.getElementById(cfg.trail);         
+  const tip   = document.getElementById(cfg.tip);         
+  const grad  = document.getElementById(cfg.grad);         
+  const horiz = cfg.axis === 'x';                           
+  const A = horiz ? 'x' : 'y';                             
+  const L = trail.getTotalLength();
+}
 
 // transition
 let busy = false;
@@ -208,10 +227,10 @@ addEventListener('keydown', e => {                                          // E
 // scroll on walk
 const L = trail.getTotalLength();                           // total length of the orange trail
 
-function lenAtY(y) {
-  let lo = 0, hi = L;
-  for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; trail.getPointAtLength(m).y > y ? lo = m : hi = m; }
-  return lo;
+function lenAt(v) {
+    let lo = 0, hi = L;
+    for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; trail.getPointAtLength(m)[A] > v ? lo = m : hi = m; }
+    return lo;
 }
 
 const F1 = lenAtY(1446.5) / L;                              // share = the stroke's shape)

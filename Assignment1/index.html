@@ -28,7 +28,7 @@
       <g class="s" data-id="s05"><path d="M59.2 9.5L59.2 42"/></g>
       <!-- 老 · 横 -->
       <g class="s" data-id="s06"><path d="M40.5 42.7L90 42.7"/></g>
-      <!-- 老 · long diagonal 撇: FIRST LINKED STROKE (opens the park walk) -->
+      <!-- 老 · long diagonal 撇: park walk-->
       <g class="s" data-id="s07" data-page="walk" data-bg="p2"><path d="M85 16C76 34 58 50 37 65"/></g>
       <!-- 匕 · 撇 -->
       <g class="s" data-id="s08"><path d="M85 56C76 60 67 63.5 57 67"/></g>
@@ -39,8 +39,8 @@
       <g class="s" data-id="s10"><path d="M39 112C31 118 22 122.5 14.5 125.5"/></g>
       <!-- 父 · 点 -->
       <g class="s" data-id="s11"><path d="M59.5 111C68 114 78 119 86 123"/></g>
-      <!-- 父 · 长撇 -->
-      <g class="s" data-id="s12"><path d="M68 118C60 127 52 132 42 137C32 142 20 145.5 12 147"/></g>
+      <!-- 父 · 长撇: birthday-->
+      <g class="s" data-id="s12" data-page="birthday" data-bg="kids"><path d="M68 118C60 127 52 132 42 137C32 142 20 145.5 12 147"/></g>
       <!-- 父 · 捺 -->
       <g class="s" data-id="s13"><path d="M35 119C42 128 50 133 58 137C68 141 78 144.5 89 146"/></g>
       <!-- 卩 · 横折钩 -->
@@ -60,7 +60,7 @@
   </aside>
 </main>
 
- <!-- STROKE 01: PARK WALK -->
+<!-- STROKE 01: PARK WALK -->
 <section id="walk" aria-label="Stroke 01 — Park walk">
   <div class="track" id="track">
     <svg viewBox="0 0 1000 1810" preserveAspectRatio="none" aria-hidden="true">
@@ -79,7 +79,6 @@
       <g id="tip"><circle r="75" fill="url(#glowGrad)"/></g>
     </svg>
 
-    <!-- photos -->
     <div class="note walk-title" style="left:28%;top:81.5%">
       <div class="wt-zh">公园</div>
       <div class="wt-label">A WALK IN THE PARK</div>
@@ -99,6 +98,41 @@
 </section>
 
 <div class="hint" id="hint">SCROLL UP ↑</div>
+
+<!-- STROKE 02: Birthday -->
+<section id="birthday" aria-label="Stroke 02 — Birthday">
+  <div class="htrack" id="htrack">
+    <svg viewBox="0 0 2700 1000" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="tailFadeB" gradientUnits="userSpaceOnUse" x1="2560" y1="0" x2="2410" y2="0">
+          <stop offset="0" style="stop-color:var(--orange);stop-opacity:0"/>
+          <stop offset="1" style="stop-color:var(--orange);stop-opacity:1"/>
+        </linearGradient>
+        <radialGradient id="glowGradB">
+          <stop offset="0" style="stop-color:var(--orange);stop-opacity:.6"/>
+          <stop offset="1" style="stop-color:var(--orange);stop-opacity:0"/>
+        </radialGradient>
+      </defs>
+      <path id="trailB" pathLength="1" 
+      d="M2560 380 C2520 425 2480 450 2430 475 C2380 500 2320 517.5 2280 525 C2180 544 2050 640 1950 640 C1850 640 1700 470 1580 470 C1480 470 1320 620 1220 620 C1120 620 950 470 850 470 C750 470 600 560 500 560"/>
+      <g id="tipB"><circle r="100" fill="url(#glowGradB)"/></g>
+    </svg>
+    <div class="note walk-title" style="left:91.9%;top:48%">
+      <div class="wt-zh">生</div>
+      <div class="wt-label">BIRTHDAYS</div>
+      <div class="wt-zh">日</div>
+    </div>
+    <div class="note" style="left:72.6%;top:37%"><div class="d">OCTOBER 8, 2012</div></div>
+    <figure class="ph" style="left:72.6%;top:39.6%;width:11.1%"> </figure>
+    <div class="note vcap" style="left:57%;top:28%">80 大寿</div>
+    <figure class="ph echo" style="left:45.9%;top:57%;width:7.4%"><img src="images/bday-hat.jpg"></figure>
+    <figure class="ph" style="left:33.3%;top:56%;width:8.2%"><img src="images/bday-flowers.jpg"></figure>
+    <figure class="ph echo" style="left:23%;top:36%;width:8.9%"><img src="images/bday-cakes.jpg"></figure>
+    <figure class="ph vtile paused" style="left:12.2%;top:38%;width:7%">
+      <video id="pageVideo" src="video/birthday.mp4" poster="images/birthday-poster.jpg" playsinline loop preload="metadata"></video>
+    </figure>
+  </div>
+</section>
 
 <!-- navigation back -->
 <div class="edge">
