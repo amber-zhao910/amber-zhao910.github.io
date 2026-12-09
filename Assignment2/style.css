@@ -4,39 +4,43 @@
   box-sizing: border-box;
 }
 
+:root {
+  --bg: #6b8e5a;
+  --text: #ffffff;
+  --past: #ffffff;
+  --current: #ffffff;
+  --future: #2f2f2f;
+  --headline: #f2f24c;
+  /* 1440 × 900 window */
+  --px: max(0.7px, calc(min(100vw, 160vh) / 1440));
+}
+
+[hidden] {
+  display: none !important;
+}
+
 body {
-  font-family: system-ui, sans-serif;
-  overflow: hidden; /* the lawn fills the window, no scrolling */
+  font-family: "DM Sans", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  transition: background-color 0.6s, color 0.6s;
 }
 
 #lawn {
   position: fixed;
   inset: 0;
-  background: #8db955;
+  z-index: 1;
 }
 
 .visitor {
   position: absolute;
-  width: 48px;
-  height: 48px;
+  width: 48px; height: 48px;
   border-radius: 50%;
-  background: var(--color); 
-
+  background: var(--color);
   transform: translate(-50%, -50%);
-
   box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.15);
-
   animation: drop-in 0.5s ease-out;
-}
-
-/* Your own circle gets a white ring so you can find yourself
-.visitor.me {
-  outline: 4px solid #fff;
-  outline-offset: 3px;
-} */
-
-/* People who already left stay on the lawn, faded */
-.visitor {
   transition: opacity 0.6s, filter 0.6s;
 }
 
@@ -56,37 +60,152 @@ body {
   to { transform: translate(-50%, -50%) scale(0); opacity: 0; }
 }
 
-/* ---------- Test panel ---------- */
-.panel {
+/* top bar */
+.top-bar {
   position: fixed;
-  left: 24px;
-  bottom: 24px;
-  padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 12px;
-  font-size: 14px;
-  color: #233018;
+  top: calc(33 * var(--px));
+  left: calc(48 * var(--px));
+  right: calc(29 * var(--px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.about {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-size: calc(28 * var(--px));
+  color: var(--text);
+  text-decoration: none;
+}
+
+.timeline {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: calc(14 * var(--px));
+  font-size: calc(12 * var(--px));
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--px));
+  color: var(--future);
+  white-space: nowrap;
+}
+.step.done {
+  color: var(--past);
+}
+.step.current {
+  color: var(--current);
+  font-weight: 700;
+}
+
+.dot {
+  width: calc(8 * var(--px));
+  height: calc(8 * var(--px));
+  border-radius: 50%;
+  background: currentColor;
+}
+.step.current .dot {
+  width: calc(12 * var(--px));
+  height: calc(12 * var(--px));
+}
+
+.line {
+  width: calc(36 * var(--px));
+  height: 1px;
+  background: var(--future);
+}
+.line.done {
+  background: var(--past);
+}
+.line.progress {
+  width: calc(86 * var(--px));
+  background: linear-gradient(to right, var(--past) var(--progress), var(--future) var(--progress));
+}
+
+.pill {
+  border: 1px solid var(--text);
+  border-radius: 999px;
+  padding: calc(9 * var(--px)) calc(18 * var(--px));
+  font-size: calc(13 * var(--px));
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* center text (commencement and summer) */
+.headline {
+  position: fixed;
+  z-index: 10;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: 220px;
+  align-items: center;
+  gap: calc(8 * var(--px));
+  color: var(--headline);
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  text-align: center;
+  white-space: nowrap;
+}
+.headline-main {
+  font-size: calc(104 * var(--px));
+  line-height: 0.95;
+}
+.headline-sub {
+  font-size: calc(40 * var(--px));
+  line-height: 1;
 }
 
-.panel button {
-  padding: 8px 12px;
-  border: 1px solid #233018;
-  border-radius: 999px;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
+/* event info */
+.event-info {
+  position: fixed;
+  z-index: 10;
+  left: calc(54 * var(--px));
+  bottom: calc(50 * var(--px));
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--px));
 }
 
-.panel button:hover {
-  background: #233018;
-  color: #fff;
+.eyebrow {
+  font-size: calc(12 * var(--px));
+  font-weight: 500;
+  letter-spacing: 0.14em;
 }
 
-.hint {
-  font-size: 12px;
-  opacity: 0.7;
+.title {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  font-size: calc(104 * var(--px));
+  line-height: 0.95;
+}
+
+.date {
+  font-size: calc(15 * var(--px));
+  font-weight: 700;
+}
+
+.description {
+  font-size: calc(16 * var(--px));
+  line-height: 1.5;
+  max-width: calc(360 * var(--px));
+}
+
+/* live viewing */
+.viewing {
+  position: fixed;
+  z-index: 10;
+  right: calc(16 * var(--px));
+  bottom: calc(18 * var(--px));
+  font-size: calc(12 * var(--px));
+  white-space: pre; /* keeps the two spaces after "Viewing:" */
 }
