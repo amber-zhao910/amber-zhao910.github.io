@@ -201,7 +201,6 @@ function handleMessage(client, text) {
 
     client.visitorId = v.id;
     console.log(`RECEIVED: join ${v.id}`);
-    save();
     broadcast({ type: "update", visitor: visitors[v.id] });
   }
 }
