@@ -3,54 +3,63 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const PORT = process.env.PORT || 8080;
-const DATA_FILE = path.join(__dirname, "visitors.json");
+const FADE_TIME = 60 * 60 * 1000;
 
-/* ---------- visitor list ---------- */
+// visitor list
 
 let visitors = {};
-try {
-  visitors = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
-} catch {
-  visitors = {};
+
+function forgetOld() {
+  const now = Date.now();
+  for (const id in visitors) {
+    const v = visitors[id];
+    if (!v.online && v.left && now - v.left > FADE_TIME) delete visitors[id];
+  }
 }
-// Nobody is connected when the server starts
-for (const id in visitors) visitors[id].online = false;
+setInterval(forgetOld, 60 * 1000)
 
-function save() {
-  fs.writeFile(DATA_FILE, JSON.stringify(visitors, null, 2), () => {});
-}
-
-/* ---------- files the browser can ask for ---------- */
-
-const FILES = {
-  "/": ["index.html", "text/html"],
-  "/index.html": ["index.html", "text/html"],
-  "/style.css": ["style.css", "text/css"],
-  "/script.js": ["script.js", "text/javascript"],
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2",
 };
+const PRIVATE = ["main.js"];
 
 const server = http.createServer((req, res) => {
-  const url = req.url.split("?")[0];
+  let url = decodeURIComponent(req.url.split("?")[0]);
+  if (url === "/") url = "/index.html";
   if (url === "/favicon.ico") {
     res.writeHead(204); // no icon yet
     return res.end();
   }
-  const file = FILES[url];
-  if (!file) {
+
+  const file = path.join(__dirname, path.normalize(url));
+  const type = TYPES[path.extname(file).toLowerCase()];
+  const insideFolder = file.startsWith(__dirname + path.sep);
+
+  if (!insideFolder || !type || PRIVATE.includes(path.relative(__dirname, file))) {
     res.writeHead(404);
     return res.end("Not found");
   }
-  fs.readFile(path.join(__dirname, file[0]), (err, data) => {
+
+  fs.readFile(file, (err, data) => {
     if (err) {
-      res.writeHead(500);
-      return res.end("Error");
+      res.writeHead(404);
+      return res.end("Not found");
     }
-    res.writeHead(200, { "Content-Type": file[1] + "; charset=utf-8" });
+    res.writeHead(200, { "Content-Type": type });
     res.end(data);
   });
 });
 
-/* ---------- WebSocket: a visitor arrives ---------- */
+// when visitor arrives
 
 const clients = new Set(); // { socket, visitorId, buffer }
 
@@ -73,6 +82,7 @@ server.on("upgrade", (req, socket) => {
   clients.add(client);
 
   // Tell the newcomer about everyone who has been on the lawn
+  forgetOld();
   send(client, { type: "welcome", visitors: Object.values(visitors) });
 
   socket.on("data", (chunk) => {
@@ -83,7 +93,7 @@ server.on("upgrade", (req, socket) => {
   socket.on("error", () => disconnect(client));
 });
 
-/* websocket */
+// reading and writing messages
 
 function readFrames(client) {
   let buf = client.buffer;
@@ -149,7 +159,6 @@ function broadcast(message) {
   for (const c of clients) send(c, message);
 }
 
-/* ---------- what the lawn does with messages ---------- */
 
 function handleMessage(client, text) {
   // Keep-alive from the browser, like the MDN example
@@ -167,14 +176,27 @@ function handleMessage(client, text) {
     const v = msg.visitor;
     const existing = visitors[v.id];
 
+    const num = (n) => (n == null || n === "" || !Number.isFinite(Number(n)) ? null : Number(n));
+    const text = (t) => (t == null ? null : String(t).slice(0, 40));
+    const from = existing || v;
+
     visitors[v.id] = {
       id: v.id,
-      color: existing ? existing.color : String(v.color),
-      x: existing ? existing.x : Number(v.x),
-      y: existing ? existing.y : Number(v.y),
-      groupId: existing ? existing.groupId : String(v.groupId),
+      color: text(from.color),
+      x: num(from.x),
+      y: num(from.y),
+      groupId: text(from.groupId),
       joined: existing ? existing.joined : Date.now(),
       online: true,
+      left: null,
+      // picnic blanket (only for people who share one)
+      blanketId: text(from.blanketId),
+      seat: num(from.seat),
+      firstSeat: num(from.firstSeat),
+      bx: num(from.bx),
+      by: num(from.by),
+      bangle: num(from.bangle),
+      rotate: num(from.rotate),
     };
 
     client.visitorId = v.id;
@@ -190,9 +212,12 @@ function disconnect(client) {
   console.log("DISCONNECTED");
 
   const id = client.visitorId;
-  if (id && visitors[id]) {
+  // the same person can have the site open in more than one tab:
+  // they only "leave" when their last tab closes
+  const stillHere = [...clients].some((c) => c.visitorId === id);
+  if (id && visitors[id] && !stillHere) {
     visitors[id].online = false;
-    save();
+    visitors[id].left = Date.now(); // they fade out, and are deleted in an hour
     broadcast({ type: "update", visitor: visitors[id] });
   }
 }
@@ -200,3 +225,7 @@ function disconnect(client) {
 server.listen(PORT, () => {
   console.log(`Lawn running at http://127.0.0.1:${PORT}`);
 });
+
+
+// to test, 
+// Run it: node main.js

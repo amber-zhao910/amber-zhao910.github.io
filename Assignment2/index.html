@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Last Year — WebSocket Test</title>
+  <title>Last Year — Class of 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -12,8 +12,9 @@
 </head>
 <body>
   <main id="lawn"></main>
+
   <header class="top-bar">
-    <a class="about" href="#">about</a>
+    <span class="class-year" id="class-year">Class of 2027</span>
     <ol class="timeline">
       <li class="step"><span class="dot"></span>Fall</li>
       <li class="line"></li>
@@ -25,10 +26,9 @@
       <li class="line"></li>
       <li class="step"><span class="dot"></span>Summer</li>
     </ol>
-    <span class="pill">Class of 2027</span>
+    <a class="pill" href="#">about</a>
   </header>
 
-  <!-- commencement and summer only -->
   <div class="headline" id="headline" hidden>
     <p class="headline-main" id="headline-main"></p>
     <p class="headline-sub" id="headline-sub"></p>
@@ -41,7 +41,6 @@
     <p class="description" id="description"></p>
   </section>
 
-  <!-- live clock -->
   <p class="viewing" id="viewing"></p>
 
   <script src="script.js"></script>

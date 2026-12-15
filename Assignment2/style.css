@@ -35,34 +35,44 @@ body {
 
 .visitor {
   position: absolute;
-  width: 48px; height: 48px;
-  border-radius: 50%;
-  background: var(--color);
-  transform: translate(-50%, -50%);
-  box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.15);
+  transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
   animation: drop-in 0.5s ease-out;
   transition: opacity 0.6s, filter 0.6s;
 }
-
+.visitor svg {
+  display: block;
+  width: calc(var(--w) * var(--px));
+  height: calc(var(--h) * var(--px));
+}
 .visitor.offline {
   opacity: 0.35;
   filter: grayscale(0.6);
-  box-shadow: none;
 }
 
+.blanket {
+  position: absolute;
+  transform-origin: calc(115 * var(--px)) calc(75 * var(--px));
+  transform: translate(calc(-115 * var(--px)), calc(-75 * var(--px))) rotate(var(--rot, 0deg));
+  transition: opacity 0.6s;
+}
+.blanket svg {
+  display: block;
+  width: calc(236 * var(--px));
+  height: calc(158 * var(--px));
+}
+.blanket.offline {
+  opacity: 0.35;
+}
 @keyframes drop-in {
-  from { transform: translate(-50%, -50%) scale(0); }
-  70%  { transform: translate(-50%, -50%) scale(1.2); }
-  to   { transform: translate(-50%, -50%) scale(1); }
+  from { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(0); }
+  70%  { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1.2); }
+  to   { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1); }
 }
 
-@keyframes fade-out {
-  to { transform: translate(-50%, -50%) scale(0); opacity: 0; }
-}
-
-/* top bar */
+/* top bar: class year · timeline · about button */
 .top-bar {
   position: fixed;
+  z-index: 10;
   top: calc(33 * var(--px));
   left: calc(48 * var(--px));
   right: calc(29 * var(--px));
@@ -71,12 +81,12 @@ body {
   justify-content: space-between;
 }
 
-.about {
+/* "Class of 2027", top left */
+.class-year {
   font-family: "Instrument Serif", Georgia, serif;
   font-style: italic;
   font-size: calc(28 * var(--px));
   color: var(--text);
-  text-decoration: none;
 }
 
 .timeline {
@@ -129,6 +139,7 @@ body {
   background: linear-gradient(to right, var(--past) var(--progress), var(--future) var(--progress));
 }
 
+/* "about" button, top right */
 .pill {
   border: 1px solid var(--text);
   border-radius: 999px;
@@ -136,6 +147,13 @@ body {
   font-size: calc(13 * var(--px));
   font-weight: 500;
   white-space: nowrap;
+  color: var(--text);
+  text-decoration: none;
+  transition: background-color 0.2s, color 0.2s;
+}
+.pill:hover {
+  background: var(--text);
+  color: var(--bg);
 }
 
 /* center text (commencement and summer) */
@@ -200,12 +218,12 @@ body {
   max-width: calc(360 * var(--px));
 }
 
-/* live viewing */
+/* visitor counts: past hour · here now */
 .viewing {
   position: fixed;
   z-index: 10;
   right: calc(16 * var(--px));
   bottom: calc(18 * var(--px));
   font-size: calc(12 * var(--px));
-  white-space: pre; /* keeps the two spaces after "Viewing:" */
+  white-space: pre; /* keeps the double spaces around the "·" */
 }
