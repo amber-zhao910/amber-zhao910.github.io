@@ -14,7 +14,7 @@ const SEASONS = [
     starts: "2026-09-09",
     colors: { background: "#6b8e5a", text: "#ffffff", past: "#ffffff", current: "#ffffff", future: "#2f2f2f" },
     description:
-      "Fall is the start of the new semester, the last of firsts for seniors. The leaves are changing. Graduation seems very far away...",
+      "Fall is the start of the new semester, the last of firsts for seniors. The leaves are changing, but graduation seems very far away...",
   },
   {
     id: "winter",
@@ -22,7 +22,7 @@ const SEASONS = [
     starts: "2026-12-12",
     colors: { background: "#e5e5e5", text: "#5da9e9", past: "#5da9e9", current: "#5da9e9", future: "#2f2f2f" },
     description:
-      "Snow days and holidays! Getting cozy for our last winter in college. We have arrived in the year we graduate.",
+      "Our last semester arrives in a flurry of snow. We brave the frosty air with scarves and mittens to add our own creation to the main green.",
   },
   {
     id: "spring",
@@ -58,7 +58,7 @@ const SEASONS = [
     colors: GREEN_WHITE,
     headline: "Summer Break",                     // + "… days till school" underneath
     description:
-      "The countdown is gone for graduation, but another one begins for a new round of seniors. The cycle begins every year.",
+      "The green echoes with the memories of the past graduation. Already, another countdown has begun, signaling the next class of seniors.",
   },
 ];
 
@@ -82,6 +82,7 @@ const daysBetween = (from, to) => Math.round((to - from) / DAY);
 // showSeason() sets these; draw() uses them.
 let currentLook = "person";
 let currentSeason = "fall";
+let pickedSeason = null;
 
 // ?date=2027-01-15&time=21:00 for testing
 function pageDate() {
@@ -108,14 +109,16 @@ function showSeason() {
   SEASONS.forEach((s, i) => {
     if (today >= day(s.starts)) index = i;
   });
+  const todayIndex = index;
+  for (let i=0; i < todayIndex; i++) {
+    if (SEASONS[i].id === pickedSeason) index = i;
+  }
   const season = SEASONS[index];
 
   const look = season.id === "winter" ? "snowman" : season.id === "commencement" ? "cap" : "person";
-  if (look !== currentLook || season.id !== currentSeason) {
-    currentLook = look;
-    currentSeason = season.id;
-    setTimeout(() => draw(), 0); // redraw everyone as the new figure
-  }
+  currentLook = look;
+  currentSeason = season.id;
+  setTimeout(() => draw(), 0);
 
   let colors = season.colors;
   let headline = season.headline || "";
@@ -123,7 +126,8 @@ function showSeason() {
 
   if (season.id === "commencement") {
     let part;
-    if (now < atTime(now, CEREMONY_START)) part = season.beforeCeremony;
+    if (index < todayINdex) part = season.duringCeremony;
+    else if (now < atTime(now, CEREMONY_START)) part = season.beforeCeremony;
     else if (now < atTime(now, CEREMONY_END)) part = season.duringCeremony;
     else part = season.afterCeremony;
     colors = part.colors;
@@ -140,24 +144,21 @@ function showSeason() {
     const n = daysBetween(today, day(SCHOOL_STARTS));
     subline = n > 1 ? `${n} days till school` : n === 1 ? "1 day till school" : "";
   }
-// match with css
+  document.documentElement.style.removeProperty("--shade");
   for (const [name, value] of Object.entries(colors)) {
     document.documentElement.style.setProperty(`--${name === "background" ? "bg" : name}`, value);
   }
 
   const days = daysBetween(today, day(GRADUATION));
   const title = days > 1 ? `${days} days left` : days === 1 ? "1 day left" : "";
-  const longDate = now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const fullDate = (d) => d.toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"});
+  const longDate = fullDate (now);
 
-  document.getElementById("eyebrow").textContent = `${season.number} — ${season.id}`;
+  document.getElementById("eyebrow").textContent = `${season.number} — ${longDate}`;
   document.getElementById("title").textContent = title;
   document.getElementById("title").hidden = headline !== "" || title === "";
-  // date line: today — the day it's counting down to
-  const fullDate = (d) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  let dateLine;
-  if (season.id === "commencement") dateLine = longDate;                                       // the day itself
-  else if (season.id === "summer") dateLine = `${longDate} — ${fullDate(day(SCHOOL_STARTS))}`; // till school starts
-  else dateLine = `${longDate} — ${fullDate(day(GRADUATION))}`;                                // till commencement
+  let dateLine = 'till ${fullDate(day(GRADUATION))} commencement';
+  if (SEASONS[todayIndex].id === "summer") dateLine = 'till ${fullDate(day(SCHOOL_STARTS))} school starts';
   document.getElementById("date").textContent = dateLine;
   document.getElementById("description").textContent = season.description;
 
@@ -166,24 +167,41 @@ function showSeason() {
   document.getElementById("headline-sub").textContent = subline;
   document.getElementById("headline-sub").hidden = subline === "";
 
-  const next = SEASONS[index + 1];
-  //  new school yr
-  const seasonStart = index === 0 && years > 0 ? addYears(toDate(SCHOOL_STARTS), years - 1) : day(season.starts);
+  // timeline
+  const todaySeason = SEASONS[todayIndex];
+  const next = SEASONS[todayIndex + 1];
+  const seasonStart = day(todaySeason.starts);
   const seasonEnd = next ? day(next.starts) : day(SCHOOL_STARTS);
-  const progress = (now - seasonStart) / (seasonEnd - seasonStart);
+  let percent = (now - seasonStart) / (seasonEnd - seasonStart) * 100;
+  if (percent < 0) percent = 0; 
+  if (percent > 100) percent = 100; 
 
-  document.querySelectorAll(".step").forEach((step, i) => {
-    step.classList.toggle("done", i < index);
-    step.classList.toggle("current", i === index);
-  });
-  document.querySelectorAll(".line").forEach((line, i) => {
-    line.classList.toggle("done", i < index);
-    line.classList.toggle("progress", i === index);
-    line.style.setProperty("--progress", Math.min(100, Math.max(0, progress * 100)) + "%");
+  const steps = document.querySelectorAll(".step");
+  const lines = document.querySelectorAll(".line");
+  for (let i = 0; i < steps.length; i++) {
+    steps[i].classList.remove("reached", "shown");
+    // reached is every season before it plus today's
+    if (i <= todayIndex) steps[i].classList.add("reached"); 
+    if (i === index) steps[i].classList.add("shown");
+  }
+  for (let i = 0; i < lines.length; i++) {
+    lines[i].classList.remove("reached", "shown");
+    // reached is every season before it plus today's
+    if (i <= todayIndex) lines[i].classList.add("reached"); 
+    if (i === index) lines[i].classList.add("shown");
+  }
+  document.querySelector(".timeline").style.setProperty("--reached", todaySeason.timelineColor);
+  if (todayIndex < lines.length) lines[todayIndex].style.setProperty("--progress", percent + "%");
+}
+
+const timelineSteps = document.querySelectorAll(".step");
+for (let i=0; i < timelineSteps.length; i++) {
+  timelineSteps[i].addEventListener("click", () => {
+    pickedSeason = SEASONS[i].id;
+    showSeason();
   });
 }
 
-// update every 30 sec
 showSeason();
 setInterval(showSeason, 30 * 1000);
 
@@ -194,19 +212,18 @@ const wsUri = location.protocol === "file:"
 
 const lawn = document.querySelector("#lawn");
 
-
 const GROUP_WINDOW = 10 * 60 * 1000;  // arrive within 10 minutes
 const BLANKET_WINDOW = 3 * 60 * 1000; // arrive within 3 minutes
-const FADE_TIME = 60 * 60 * 1000;     // a faded figure disappears 1 hour after that person leaves
+const FADE_TIME = 60 * 60 * 1000;     // a faded figure disappears 1 hour after
 const MAX_VISIBLE = 50;               
 const BLANKET_SEATS = [-70, 0, 70];  // 3 people per blanket
 const CAP_SCALE = 1.6;       
 
-// How much room each figure needs
 const ROOM = { person: 58, snowman: 82, cap: 22 * CAP_SCALE + 6, blanket: 125 };
+const textRoom = () => TEXT_ROOM [currentLook] * figmaPx();
 const GROUP_GAP = 80; 
-const SPACING = { person: 10, snowman: 60, cap: 70 };
-const SPIRAL_SPACING = { person: 95, snowman: 120, cap: 85 };
+const SPACING = { person: 10, snowman: 60, cap: 70};
+const GROUP_SPACING = { person: 95, snowman: 120, cap: 85};
 const BLANKET_SEASONS = ["fall", "spring"];
 const hasBlankets = () => BLANKET_SEASONS.includes(currentSeason);
 
@@ -217,8 +234,7 @@ const CLOTHES_COLORS = ["#f2c94c", "#5da9e9", "#9b6fd1", "#ffffff", "#f28c38", "
 let websocket;
 let pingInterval;
 
-/* Log (MDN example) */
-
+// log
 function writeToScreen(message) {
   console.log(message);
 }
@@ -241,7 +257,7 @@ function offset(from, dx, dy, angle) {
   };
 }
 
-//who is own lawn 
+//who is on lawn 
 
 const visitors = {}; 
 
@@ -270,30 +286,14 @@ function blanketInfo(id, list) {
   };
 }
 
-//avoid center
 function textZones() {
   const p = figmaPx(), W = innerWidth, H = innerHeight;
   const topBar = { left: 0, top: 0, right: W, bottom: 95 * p };
   const bottomLeft = { left: 0, top: H - 360 * p, right: 560 * p, bottom: H };
-  const counts = { left: W - 300 * p, top: H - 50 * p, right: W, bottom: H };
-
   const info = document.querySelector(".event-info").getBoundingClientRect();
   bottomLeft.top = Math.min(bottomLeft.top, info.top - 20 * p);
   bottomLeft.right = Math.max(bottomLeft.right, info.right + 30 * p);
-  const viewing = document.querySelector("#viewing").getBoundingClientRect();
-  if (viewing.width > 0) counts.left = Math.min(counts.left, viewing.left - 20 * p);
-
-  const zones = [topBar, bottomLeft, counts];
-
-  const headline = document.querySelector("#headline");
-  if (!headline.hidden) {
-    const r = headline.getBoundingClientRect();
-    zones.push({
-      left: Math.min(W / 2 - 360 * p, r.left - 30 * p), top: H / 2 - 100 * p,
-      right: Math.max(W / 2 + 360 * p, r.right + 30 * p), bottom: H / 2 + 100 * p,
-    });
-  }
-  return zones;
+  return [topBar, bottomLeft];
 }
 
 function obstacles(except = []) {
@@ -306,39 +306,41 @@ function obstacles(except = []) {
   return out;
 }
 
-function isClear(pt, r, others, extra = 0) {
+function clearOfText(pt, r, zones) {
   if (pt.x < r || pt.y < r || pt.x > innerWidth - r || pt.y > innerHeight - r) return false;
-  for (const z of textZones()) {
+  return zones.every((z) => {
     const dx = Math.max(z.left - pt.x, 0, pt.x - z.right);
     const dy = Math.max(z.top - pt.y, 0, pt.y - z.bottom);
-    if (Math.hypot(dx, dy) < r) return false;
-  }
+    return Math.hypot(dx, dy) >= r;
+  });
+}
+  
+function isClear(pt, r, others, extra = 0, textR = r, zones = textZones()) {
+  if (!clearOfText(pt, textR, zones)) return false;
   return others.every((o) => Math.hypot(o.x - pt.x, o.y - pt.y) >= r + o.r + extra);
 }
 
-function findOpenSpot() {
-  const p = figmaPx(), r = ROOM[currentLook] * p, others = obstacles();
-  for (const extra of [GROUP_GAP * p, 0]) {
-    for (let i = 0; i < 400; i++) {
-      const pt = { x: Math.random() * innerWidth, y: Math.random() * innerHeight };
-      if (isClear(pt, r, others, extra + SPACING[currentLook] * p)) return pt;
+function nearestClear(pt, fits, taken = [], miniGap = 0) {
+  const p = figmaPx();
+  for (let dist = 10 * p; dist < 900 * p; dist += 10 * p) {
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      const q = { x: pt.x + Math.cos(a) * dist, y: pt.y + Math.sin(a) * dist };
+      if (fits(q) && taken.every((t) => Math.hypot(t.x - q.x, t.y - q.y) >= minGap)) return q;
     }
   }
-  return null; // the lawn is full
+  return pt;
 }
 
-function findSpotNear(center) {
-  const p = figmaPx(), r = ROOM[currentLook] * p, others = obstacles();
-  const turn = Math.random() * Math.PI * 2;
-  const gap = SPACING[currentLook] * p;
-  for (let dist = r * 2 + gap; dist < 700 * p; dist += 15 * p) {
-    for (let k = 0; k < 16; k++) {
-      const a = turn + (k / 16) * Math.PI * 2;
-      const pt = { x: center.x + Math.cos(a) * dist, y: center.y + Math.sin(a) * dist };
-      if (isClear(pt, r, others, gap)) return pt;
+function findOpenSpot() {
+  const p = figmaPx(), r = ROOM[currentLook] * p, others = obstacles(), tr = textRoom(), zones = textZones();
+  for (const extra of [GROUP_GAP * p, 0]) {
+    for (let i = 0; i < 400; i++) {
+      const pt = { x: Math.random() * innerWidth, y: Math.random() * innerHeight};
+      if (isClear(pt, r, others, extra + SPACING[currentLook] * p, tr, zones)) return pt;
     }
   }
-  return findOpenSpot();
+  return null;
 }
 
 function blanketFits(c, angle, others) {
@@ -349,7 +351,6 @@ function blanketFits(c, angle, others) {
   const a = (-angle * Math.PI) / 180;
   return others.every((o) => {
     if (o.blanket) return Math.hypot(o.x - c.x, o.y - c.y) >= 2 * ROOM.blanket * p * 0.9; // blankets don't overlap
-    // the other person's position, measured along the blanket's own sides
     const lx = ((o.x - c.x) * Math.cos(a) - (o.y - c.y) * Math.sin(a)) / p;
     const ly = ((o.x - c.x) * Math.sin(a) + (o.y - c.y) * Math.cos(a)) / p;
     const outside = Math.hypot(Math.max(Math.abs(lx) - 115, 0), Math.max(Math.abs(ly) - 75, 0));
@@ -357,37 +358,41 @@ function blanketFits(c, angle, others) {
   });
 }
 
-function roomiestSpot() {
-  const p = figmaPx(), r = ROOM[currentLook] * p;
-  const taken = shownVisitors().map(toPixels);
-  let best = null, bestDist = -1;
-  for (let i = 0; i < 600; i++) {
-    const pt = { x: Math.random() * innerWidth, y: Math.random() * innerHeight };
-    if (!isClear(pt, r, [])) continue;
-    const d = taken.length ? Math.min(...taken.map((t) => Math.hypot(t.x - pt.x, t.y - pt.y))) : Infinity;
-    if (d > bestDist) { best = pt; bestDist = d; }
+function spotNearGroup(first) {
+  const p = figmaPx();
+  const reach = TEXT_ROOM[currentLook] * p; //how far from middle
+  const gap = GROUP_SPACING[currentLook] * p; // smallest distance
+  const everyone = shownVisitors();
+
+  for (let i = 0; i < 200; i++) {
+    const area = gap * (1 + i / 40);
+    const spot = {
+      x: first.x + (Math.random() * 2 - 1) * area,
+      y: first.y + (Math.random() * 2 - 1) * area,
+    };
+
+    // 1. not on the text or off the screen
+    if (!clearOfText(spot, reach, zones)) continue;
+
+    // 2. not too close to anyone, and not on a blanket
+    let tooClose = false;
+    for (const v of everyone) {
+      if (distance(spot, toPixels(v)) < gap) tooClose = true;
+      if (hasBlankets() && v.bx != null) {
+        const blanket = toPixels({ x: v.bx, y: v.by });
+        if (distance(spot, blanket) < (ROOM.blanket + 30) * p) tooClose = true;
+      }
+    }
+    if (!tooClose) return spot;
   }
-  return best || { x: innerWidth * 0.75, y: innerHeight * 0.3 };
+  return null; // no room near the group
 }
 
-// groups spread naturally using golden angle
-function spiralSpot(anchor, n) {
-  const p = figmaPx(), r = ROOM[currentLook] * p, step = SPIRAL_SPACING[currentLook] * p;
-  const list = shownVisitors();
-  const taken = list.map(toPixels); // spots other figures already use
-  const blankets = hasBlankets()
-    ? list.filter((v) => v.bx != null).map((v) => toPixels({ x: v.bx, y: v.by }))
-    : [];
-  for (let k = n; k < n + 120; k++) {
-    const angle = k * 2.39996;
-    const dist = step * Math.sqrt(k);
-    const pt = { x: anchor.x + Math.cos(angle) * dist, y: anchor.y + Math.sin(angle) * dist };
-    if (!isClear(pt, r, [])) continue; // touches text or the screen edge
-    if (taken.some((t) => Math.hypot(t.x - pt.x, t.y - pt.y) < step * 0.85)) continue; // too close to someone
-    if (blankets.some((b) => Math.hypot(b.x - pt.x, b.y - pt.y) < (ROOM.blanket + ROOM.person * 0.5) * p)) continue; // on a blanket
-    return pt;
-  }
-  return null;
+// distance between two points
+function distance(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
 }
 
 //new visitor
