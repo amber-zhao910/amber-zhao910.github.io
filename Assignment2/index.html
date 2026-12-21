@@ -11,20 +11,57 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
+  <div class="tree-shadow" aria-hidden="true">
+    <svg viewBox="480 360 1120 790" xmlns="http://www.w3.org/2000/svg">
+      <g class="leaves leaves-1">
+        <ellipse cx="1330" cy="520" rx="120" ry="65" transform="rotate(-160 1330 520)"/>
+        <ellipse cx="1060" cy="640" rx="100" ry="50" transform="rotate(70 1060 640)"/>
+        <ellipse cx="1110" cy="720" rx="110" ry="70" transform="rotate(-130 1110 720)"/>
+        <ellipse cx="1130" cy="650" rx="150" ry="80" transform="rotate(110 1130 650)"/>
+        <ellipse cx="1180" cy="680" rx="120" ry="55" transform="rotate(110 1180 680)"/>
+        <ellipse cx="890" cy="1000" rx="120" ry="60" transform="rotate(130 890 1000)"/>
+        <ellipse cx="1170" cy="910" rx="140" ry="70" transform="rotate(150 1170 910)"/>
+      </g>
+      <g class="leaves leaves-2">
+        <ellipse cx="1150" cy="900" rx="125" ry="60" transform="rotate(140 1150 900)"/>
+        <ellipse cx="1150" cy="750" rx="140" ry="65" transform="rotate(170 1150 750)"/>
+        <ellipse cx="1390" cy="560" rx="120" ry="70" transform="rotate(-170 1390 560)"/>
+        <ellipse cx="930" cy="970" rx="120" ry="55" transform="rotate(110 930 970)"/>
+        <ellipse cx="1440" cy="780" rx="145" ry="65" transform="rotate(60 1440 780)"/>
+        <ellipse cx="1120" cy="810" rx="110" ry="70" transform="rotate(140 1120 810)"/>
+        <ellipse cx="810" cy="570" rx="110" ry="45" transform="rotate(120 810 570)"/>
+        <ellipse cx="860" cy="540" rx="80" ry="40" transform="rotate(30 860 540)"/>
+        <ellipse cx="780" cy="620" rx="70" ry="35" transform="rotate(170 780 620)"/>
+        <ellipse cx="870" cy="600" rx="60" ry="30" transform="rotate(80 870 600)"/>
+      </g>
+      <g class="leaves leaves-3">
+        <ellipse cx="1280" cy="640" rx="120" ry="80" transform="rotate(150 1280 640)"/>
+        <ellipse cx="1150" cy="690" rx="130" ry="70" transform="rotate(60 1150 690)"/>
+        <ellipse cx="860" cy="800" rx="130" ry="60" transform="rotate(160 860 800)"/>
+        <ellipse cx="900" cy="760" rx="100" ry="50" transform="rotate(60 900 760)"/>
+        <ellipse cx="930" cy="840" rx="110" ry="60" transform="rotate(120 930 840)"/>
+        <ellipse cx="1320" cy="650" rx="110" ry="60" transform="rotate(-160 1320 650)"/>
+        <ellipse cx="1390" cy="630" rx="155" ry="70" transform="rotate(160 1390 630)"/>
+        <ellipse cx="1310" cy="730" rx="130" ry="60" transform="rotate(140 1310 730)"/>
+      </g>
+    </svg>
+  </div>
+
   <main id="lawn"></main>
 
   <header class="top-bar">
     <span class="class-year" id="class-year">Class of 2027</span>
     <ol class="timeline">
-      <li class="step"><span class="dot"></span>Fall</li>
-      <li class="line"></li>
-      <li class="step"><span class="dot"></span>Winter</li>
-      <li class="line"></li>
-      <li class="step"><span class="dot"></span>Spring</li>
-      <li class="line"></li>
-      <li class="step"><span class="dot"></span>Commencement</li>
-      <li class="line"></li>
-      <li class="step"><span class="dot"></span>Summer</li>
+      <li class="step fall"><span class="dot"></span>Fall</li>
+      <li class="line fall"></li>
+      <li class="step winter"><span class="dot"></span>Winter</li>
+      <li class="line winter"></li>
+      <li class="step spring"><span class="dot"></span>Spring</li>
+      <li class="line spring"></li>
+      <li class="step commencement"><span class="dot"></span>Commencement</li>
+      <li class="line commencement"></li>
+      <li class="step summer"><span class="dot"></span>Summer</li>
     </ol>
     <a class="pill" href="#">about</a>
   </header>

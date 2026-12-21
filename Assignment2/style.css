@@ -11,6 +11,7 @@
   --current: #ffffff;
   --future: #2f2f2f;
   --headline: #f2f24c;
+  --shade: #142d0a;
   /* 1440 × 900 window */
   --px: max(0.7px, calc(min(100vw, 160vh) / 1440));
 }
@@ -26,6 +27,59 @@ body {
   overflow: hidden;
   transition: background-color 0.6s, color 0.6s;
 }
+.shadow-spin {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  transform: rotate(var(--spin, 0deg));
+}
+.tree-shadow{
+  position: fixed;
+  z-index: 0;
+  right: calc(-160 * var(--px));
+  bottom: calc(-250 * var(--px));
+  width: calc(1120 * var(--px));
+  height: calc(790 * var(--px));
+  pointer-events: none;
+  opacity: 0.15;
+  transform-origin: 85% 95%;
+  animation: sway 9s ease-in-out infinite alternate;
+}
+.tree-shadow svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.tree-shadow ellipse{
+  fill: var(--shade);
+  transition: fill 0.6s;
+}
+.leaves {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rustle 4s ease-in-out infinite alternate, flicker 2.6s ease-in-out infinite alternate;
+}
+.leaves-2 { animation-duration: 5.5s; animation-delay: -2s, -1.2s;}
+.leaves-3 { animation-duration: 3.2s; animation-delay: -1s, -0.6s;}
+
+@keyframes sway {
+  from {transform: rotate(-1.5deg) skewX(-2deg);}
+  to {transform: rotate(1.5deg) skewX(2deg) translateX(calc(12 * var(--px)));}
+}
+@keyframes rustle {
+  from {transform: translate(0,0) scale(1);}
+  to {transform: translate(calc(10 * var(--px)), calc(-6 * var(--px))) scale(1.02);}
+}
+@keyframes flicker {
+  from {opacity: 1;}
+  40%  {opacity: 0.7;}
+  to   {opacity: 0.45;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree-shadow, .leaves {animation: none;}
+}
 
 #lawn {
   position: fixed;
@@ -38,6 +92,9 @@ body {
   transform: translate(-50%, -50%) rotate(var(--rot, 0deg));
   animation: drop-in 0.5s ease-out;
   transition: opacity 0.6s, filter 0.6s;
+}
+.visitor.me {
+  animation: drop-in 0.8s ease-out 0.6s both;
 }
 .visitor svg {
   display: block;
@@ -69,7 +126,6 @@ body {
   to   { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1); }
 }
 
-/* top bar: class year · timeline · about button */
 .top-bar {
   position: fixed;
   z-index: 10;
@@ -106,13 +162,19 @@ body {
   gap: calc(8 * var(--px));
   color: var(--future);
   white-space: nowrap;
+  opacity: 0.5;
 }
-.step.done {
-  color: var(--past);
+.step.reached {
+  color: var(--reached);
+  cursor: pointer;
 }
-.step.current {
-  color: var(--current);
+.step.reached:hover {
+  text-decoration: underline;
+}
+.step.shown {
+  opacity: 1;
   font-weight: 700;
+  font-size: calc(15 * var(--px));
 }
 
 .dot {
@@ -121,7 +183,7 @@ body {
   border-radius: 50%;
   background: currentColor;
 }
-.step.current .dot {
+.step.shown .dot {
   width: calc(12 * var(--px));
   height: calc(12 * var(--px));
 }
@@ -131,12 +193,12 @@ body {
   height: 1px;
   background: var(--future);
 }
-.line.done {
-  background: var(--past);
+.line.reached {
+  background: var(--reached);
 }
 .line.progress {
   width: calc(86 * var(--px));
-  background: linear-gradient(to right, var(--past) var(--progress), var(--future) var(--progress));
+  background: linear-gradient(to right, var(--reached) var(--progress), var(--future) var(--progress));
 }
 
 /* "about" button, top right */
@@ -218,12 +280,11 @@ body {
   max-width: calc(360 * var(--px));
 }
 
-/* visitor counts: past hour · here now */
+/* visitor counts*/
 .viewing {
   position: fixed;
   z-index: 10;
   right: calc(16 * var(--px));
   bottom: calc(18 * var(--px));
   font-size: calc(12 * var(--px));
-  white-space: pre; /* keeps the double spaces around the "·" */
 }

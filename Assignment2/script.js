@@ -157,7 +157,7 @@ function showSeason() {
   document.getElementById("eyebrow").textContent = `${season.number} — ${longDate}`;
   document.getElementById("title").textContent = title;
   document.getElementById("title").hidden = headline !== "" || title === "";
-  let dateLine = 'till ${fullDate(day(GRADUATION))} commencement';
+  let dateLine = `till ${fullDate(day(GRADUATION))} commencement`;
   if (SEASONS[todayIndex].id === "summer") dateLine = 'till ${fullDate(day(SCHOOL_STARTS))} school starts';
   document.getElementById("date").textContent = dateLine;
   document.getElementById("description").textContent = season.description;
@@ -370,11 +370,7 @@ function spotNearGroup(first) {
       x: first.x + (Math.random() * 2 - 1) * area,
       y: first.y + (Math.random() * 2 - 1) * area,
     };
-
-    // 1. not on the text or off the screen
     if (!clearOfText(spot, reach, zones)) continue;
-
-    // 2. not too close to anyone, and not on a blanket
     let tooClose = false;
     for (const v of everyone) {
       if (distance(spot, toPixels(v)) < gap) tooClose = true;
@@ -385,7 +381,7 @@ function spotNearGroup(first) {
     }
     if (!tooClose) return spot;
   }
-  return null; // no room near the group
+  return null; 
 }
 
 // distance between two points
@@ -409,7 +405,6 @@ function placeVisitor() {
 
   const last = recent[0];
 
-  // last 3 share blanket
   if (now - last.joined < BLANKET_WINDOW && hasBlankets()) {
     const onBlanket = blanketOf(last);
     const info = onBlanket && blanketInfo(onBlanket, list);
@@ -442,16 +437,14 @@ function placeVisitor() {
   }
 
   // last 10 close
-  const members = list.filter((v) => v.groupId === last.groupId).sort((a, b) => a.joined - b.joined);
-  const spiral = spiralSpot(toPixels(members[0]), members.length);
-  if (spiral) return { groupId: last.groupId, ...toPercent(spiral) };
-  const group = list.filter((v) => v.groupId === last.groupId).map(toPixels);
-  const center = {
-    x: group.reduce((s, g) => s + g.x, 0) / group.length,
-    y: group.reduce((s, g) => s + g.y, 0) / group.length,
-  };
-  const spot = findSpotNear(center) || roomiestSpot();
-  return { groupId: last.groupId, ...toPercent(spot) };
+  let first = last;
+  for (const v of list) {
+    if (v.groupId === last.groupId && v.joined < first.joined) first = v;
+  }
+  let spot = spotNearGroup(toPixels(first));
+  if (spot === null) spot = roomiestspot();
+  const pos = toPercent(spot);
+  return {groupId: last.groupId, x: pos.x, y: pos.y};
 }
 
 function traitsFor(id) {
@@ -549,7 +542,7 @@ const BLANKET_SVG = `<svg viewBox="0 0 236 158" xmlns="http://www.w3.org/2000/sv
   <rect x="188.6" y="0" width="8" height="150" fill="#f2e7c9"/>
 </svg>`;
 
-// this browser remembers its figure: come back within an hour = same figure
+// come back within an hour = same figure
 let myId;
 try {
   myId = localStorage.getItem("lawn-id");
@@ -572,12 +565,14 @@ function draw() {
   const list = shownVisitors();
   const shown = new Set(list.map((v) => v.id));
 
-  // remove figures that are gone 
+  const p = figmaPx(), zones = textZones(), tr = textRoom();
+  const BLANKET_EDGE = [[-115, -75], [115, -75], [-115, 75], [115, 75], [0, -75], [0, 75], [-115, 0], [115, 0], [0, 0]];
+  const moved = {};
+
   lawn.querySelectorAll(".visitor").forEach((el) => {
     if (!shown.has(el.dataset.id)) el.remove();
   });
 
-  // blankets (fall + spring only)
   const blankets = new Set();
   if (hasBlankets()) {
     for (const v of list) if (v.bx != null) blankets.add(v.blanketId);
@@ -600,7 +595,8 @@ function draw() {
     el.style.setProperty("--rot", info.angle + "deg");
     el.classList.toggle("offline", info.members.every((m) => !m.online));
   }
-
+  
+  const placed = []
   for (const v of list) {
     let el = lawn.querySelector(`.visitor[data-id="${v.id}"]`);
 
@@ -608,6 +604,7 @@ function draw() {
       el = document.createElement("div");
       el.className = "visitor";
       el.dataset.id = v.id;
+      if (v.id === myId) el.classList.add("me");
       lawn.appendChild(el);
     }
 
@@ -629,6 +626,14 @@ function draw() {
     if (currentLook === "person" && blanketMaker) rotate = blanketMaker.bangle;
     el.style.setProperty("--rot", rotate + "deg");
 
+    let pt = toPixels(v);
+    const b = hasBlankets() && blanketOf(v);
+    if (b && moved[b]) pt = {x: pt.x + moved[b].x, y: pt.y + moved[b].y};
+    else if (!clearOfText(pt, tr, zones)) {
+      pt = nearestClear(pt, (q) => clearOfText(q, tr, zones), placed, ROOM[currentLook] * p * 1.6);
+    }
+    placed.push(pt);
+    const vp = toPercent(pt);
     el.style.left = v.x + "%";
     el.style.top = v.y + "%";
     el.classList.toggle("offline", !v.online);
@@ -636,6 +641,7 @@ function draw() {
 }
 
 setInterval(draw, 30 * 1000);
+addEventListener("resize", draw);
 showCounts(); 
 
 function connect() {
@@ -649,7 +655,7 @@ function connect() {
   };
 
   websocket.onclose = (e) => {
-    writeToScreen("DISCONNECTED — is `node main.js` running? Retrying…");
+    writeToScreen("DISCONNECTED: Retrying…");
     clearInterval(pingInterval);
     setTimeout(connect, 2000);
   };
@@ -662,18 +668,15 @@ function connect() {
 
     const msg = JSON.parse(e.data);
 
-    // First message: everyone on the lawn → place me
+    // First message
     if (msg.type === "welcome") {
       writeToScreen(`RECEIVED: welcome (${msg.visitors.length} on the lawn)`);
       for (const v of msg.visitors) visitors[v.id] = v;
 
-      // my figure is gone (first visit, or deleted after an hour) → new random figure
       if (!visitors[myId]) myId = randomId();
       try {
         localStorage.setItem("lawn-id", myId);
       } catch {}
-
-      // back on my own figure if it's still on the lawn, otherwise placed as someone new
       const me = visitors[myId] || {
         id: myId,
         color: traitsFor(myId).shirt,
