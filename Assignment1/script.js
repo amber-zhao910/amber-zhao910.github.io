@@ -1,14 +1,11 @@
-const PHOTOS = {
-  p2: 'images/park-2.jpg',   
-  p4: 'images/park-4.jpg',
-  kids: 'images/bday-kids.jpg'
-};
-
-Object.values(PHOTOS).forEach(src => { new Image().src = src; });
-
 const svg = document.getElementById('name'); 
 const body = document.body;
 const groups = [...svg.querySelectorAll('.s')]; 
+const MAIN = 'path:not(.hit):not(.wc)';
+
+const under = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+under.setAttribute('class', 'under');
+svg.insertBefore(under, svg.querySelector('.s'));
 
 groups.forEach((g, i) => {
   g.style.setProperty('--i', i);
@@ -25,6 +22,20 @@ groups.forEach((g, i) => {
     g.appendChild(h);
   });
 
+  //water color bleed (stroke in layer behind)
+  const ub = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  ub.setAttribute('class', 'ub');
+  g.querySelectorAll(MAIN).forEach(el => ['wc wc1', 'wc wc2'].forEach(cls => {
+    const x = el.cloneNode();
+    ['id', 'class', 'style', 'pathLength'].forEach(a => x.removeAttribute(a));
+    x.setAttribute('class', cls);
+    if (cls.includes('wc1')) x.setAttribute('filter', 'url(#wcBlurA)');
+    if (cls.includes('wc2')) x.setAttribute('filter', 'url(#wcBlurB)');
+    ub.appendChild(x);
+  }));
+  under.appendChild(ub);
+  g._ub = ub;
+
   g.addEventListener('mouseenter', () => hover(s, i, g));
   g.addEventListener('mouseleave', () => unhover(g));
   g.addEventListener('click', () => {
@@ -34,8 +45,20 @@ groups.forEach((g, i) => {
 });
 
 groups.filter(g => g.dataset.page).forEach(g => svg.appendChild(g));
-setTimeout(() => body.classList.add('ready'), 300 + groups.length * 280 + 800);
 
+// mini map
+const miniSvg = document.querySelector('#mini svg');
+const miniPath = {};
+groups.forEach(g => {
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', g.querySelector(MAIN).getAttribute('d'));
+  if (g.dataset.page) p.setAttribute('class', 'open');
+  miniSvg.appendChild(p);
+  miniPath[g.dataset.id] = p;
+});
+
+// stroke click after animation
+setTimeout(() => body.classList.add('ready'), 300 + groups.length * 280 + 800);
 
 // memory
 const visited = new Set();
@@ -45,7 +68,8 @@ const mark = id => visited.add(id);
 function applyVisited() {
   visited.forEach(id => {
     const g = svg.querySelector('.s[data-id="' + id + '"]');
-    if (g) { g.classList.remove('on'); g.classList.add('gone'); }
+    if (g) { g.classList.remove('on'); g._ub.classList.remove('on'); g.classList.add('gone'); }
+    if (miniPath[id]) miniPath[id].setAttribute('class', 'done');
   });
 }
 
@@ -73,32 +97,33 @@ function pluck(i) {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {}
 }, { once: true, passive: true }));
 
-const bg = document.getElementById('bg');
-let photoTimer;
+const cap = document.getElementById('cap');
+const bleed = document.getElementById('bleed');
 
-function hidePhoto() {  
-  clearTimeout(photoTimer);
-  body.classList.remove('hov');
+function capOn(g) {
+  const r = g.getBoundingClientRect(), n = svg.getBoundingClientRect();
+  const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  bleed.style.setProperty('--x', x + 'px'); bleed.style.setProperty('--y', y + 'px');
+  bleed.classList.add('on'); body.classList.add('bleeding');
+  if (!g.dataset.cap) { cap.innerHTML = '<p></p>'; return; }
+  const right = x > n.left + n.width / 2;
+  cap.className = right ? 'r' : 'l';
+  const p = cap.querySelector('p');
+  p.textContent = g.dataset.cap;
+  p.style.left = (right ? n.right + 24 : n.left - 24) + 'px';
+  p.style.top = y + 'px';
 }
-
-const PHOTO_HOLD_MS = 450;
-
-function showPhoto(g) {
-  clearTimeout(photoTimer);
-  bg.style.backgroundImage = `url(${PHOTOS[g.dataset.bg || 'p4']})`;
-  body.classList.add('hov');                                
-  photoTimer = setTimeout(hidePhoto, PHOTO_HOLD_MS);     
-}
+function capOff() { bleed.classList.remove('on'); body.classList.remove('bleeding'); }
 
 function hover(s, i, g) {
-  if (body.classList.contains('about')) return;             
-  g.classList.add('on');                                    // orange (CSS)
-  showPhoto(g);                                             // photo
-  pluck(i);                                                 // chime
+  if (body.classList.contains('about')) return;
+  g.classList.add('on'); g._ub.classList.add('on');
+  capOn(g);
+  pluck(i);
 }
 function unhover(g) {
-  g.classList.remove('on');
-  hidePhoto();
+  g.classList.remove('on'); g._ub.classList.remove('on');
+  capOff();
 }
 
 const pageVideo = document.getElementById('pageVideo');     
@@ -122,14 +147,7 @@ label.onclick = () => toggleAbout(!body.classList.contains('about'));
 document.getElementById('remember').onclick = () => toggleAbout(false); 
 
 
-// #walk shows walk page
-
-// const walk  = document.getElementById('walk');
-// const track = document.getElementById('track');
-// const trail = document.getElementById('trail');
 const hint  = document.getElementById('hint');
-// const tip = document.getElementById('tip');
-
 function go(p) { location.hash = p; }                       
 function makeScene(cfg) {
   const el    = document.getElementById(cfg.section);       
@@ -140,138 +158,169 @@ function makeScene(cfg) {
   const horiz = cfg.axis === 'x';                           
   const A = horiz ? 'x' : 'y';                             
   const L = trail.getTotalLength();
-}
 
-// transition
-let busy = false;
-function openPage(page, g) {
-  if (page !== 'walk' || busy) { go(page); return; } 
-  busy = true;
-  const ANGLE = 25; 
-  const K = 5; 
-  // =80, y=1770 inside 1000x1810)
-  walk.scrollTop = walk.scrollHeight;
-  const tr = track.getBoundingClientRect();
-  const T = { x: tr.left + tr.width * 0.08, y: tr.top + tr.height * 1770 / 1810 };
+  function lenAt(v) {
+    let lo = 0, hi = L;
+    for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; trail.getPointAtLength(m)[A] > v ? lo = m : hi = m; }
+    return lo;
+  }
+  const F1 = lenAt(cfg.firstEnd) / L;
+  const A0 = F1 * .45;
+  const START_C = trail.getPointAtLength(F1 * L)[A];
+  const END_C = trail.getPointAtLength(L)[A];
+  let retracting = false;
 
-  const path = g.querySelector('path:not(.hit)');
-  const end = path.getPointAtLength(path.getTotalLength());
-  const P = new DOMPoint(end.x, end.y).matrixTransform(svg.getScreenCTM());
-  const r = svg.getBoundingClientRect();
-  const SCALE = K * (tr.width / 1000) / (r.height / 200);
+  const maxScroll = () => Math.max(1, horiz ? el.scrollWidth - el.clientWidth : el.scrollHeight - el.clientHeight);
+  const pos = () => horiz ? el.scrollLeft : el.scrollTop;
+  const toStart = () => { if (horiz) el.scrollLeft = el.scrollWidth; else el.scrollTop = el.scrollHeight; };
 
-  svg.style.transformOrigin = `${P.x - r.left}px ${P.y - r.top}px`;
-  hidePhoto();
-  g.classList.add('keep');
-  body.classList.add('leaving');                 
-  requestAnimationFrame(() => {
-    g.style.strokeWidth = (14 / K).toFixed(3);
-    svg.style.transform = `translate(${T.x - P.x}px, ${T.y - P.y}px) rotate(-${ANGLE}deg) scale(${SCALE})`;
-  });
+  function draw(f, a = 0, glow = false) {
+    trail.style.strokeDasharray = `${f - a} 2`;
+    trail.style.strokeDashoffset = -a;
+    const pa = trail.getPointAtLength(a * L), pf = trail.getPointAtLength(f * L);
+    if (horiz) { grad.setAttribute('x1', pa.x); grad.setAttribute('x2', pa.x - cfg.fade); }
+    else       { grad.setAttribute('y1', pa.y); grad.setAttribute('y2', pa.y - cfg.fade); }
+    tip.setAttribute('transform', `translate(${pf.x} ${pf.y})`);
+    tip.style.opacity = glow ? 1 : 0;
+  }
 
-  setTimeout(() => {
-    walk.style.transition = 'opacity .3s, visibility .3s';
-    trail.style.transition = 'none';
-    retracting = true;                          
-    drawTrail(F1, 0, false);                   
-    go(page);
+  function update() {
+    const max = maxScroll();
+    const started = pos() < max - 4;
+    const s = pos() / max;
+    const f = started ? Math.max(F1, lenAt(END_C + (START_C - END_C) * s) / L) : F1;
+    if (!retracting) draw(f, A0, !started);
+
+    hint.classList.toggle('gone', pos() < max - 120);
+
+    const vw = el.clientWidth, vh = el.clientHeight;
+    track.querySelectorAll('.ph,.note').forEach(n => {
+      const r = n.getBoundingClientRect();
+      const visible = horiz ? (r.left < vw * .95 && r.right > vw * .05) : (r.top < vh * .85 && r.bottom > vh * .05);
+      if (visible) n.classList.add('in');
+    });
+  }
+  el.addEventListener('scroll', update, { passive: true });
+
+  if (horiz) el.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { el.scrollLeft -= e.deltaY; e.preventDefault(); }
+  }, { passive: false });
+
+  function enter() {
+    requestAnimationFrame(() => { toStart(); update(); });
+  }
+
+  function openFrom(g, done) {
+    toStart();
+    const tr = track.getBoundingClientRect();
+    const T = { x: tr.left + tr.width * cfg.start.x / cfg.W, y: tr.top + tr.height * cfg.start.y / cfg.H };
+
+    const path = g.querySelector(MAIN);
+    const anchor = path.getPointAtLength(cfg.from === 'start' ? 0 : path.getTotalLength());
+    const P = new DOMPoint(anchor.x, anchor.y).matrixTransform(svg.getScreenCTM());
+    const r = svg.getBoundingClientRect();
+    const SCALE = cfg.K * (tr.width / cfg.W) / (r.height / 200);
+    const tw = parseFloat(getComputedStyle(trail).strokeWidth);
+
+    svg.style.transformOrigin = `${P.x - r.left}px ${P.y - r.top}px`;
+    capOff();
+    g.classList.add('keep');
+    body.classList.add('leaving');
+    requestAnimationFrame(() => {
+      g.style.strokeWidth = (tw / cfg.K).toFixed(3);
+      svg.style.transform = `translate(${T.x - P.x}px, ${T.y - P.y}px) rotate(-${cfg.ANGLE}deg) scale(${SCALE})`;
+    });
+
+    setTimeout(() => {
+      el.style.transition = 'opacity .3s, visibility .3s';
+      trail.style.transition = 'none';
+      retracting = true;
+      draw(F1, 0, false);
+      go(cfg.hash);
     }, 750);
 
-  setTimeout(() => body.classList.add('handoff'), 800);
+    setTimeout(() => body.classList.add('handoff'), 800);
 
-  // The stroke shortens from tail
-  setTimeout(() => {
-    const t0 = performance.now(), dur = 900;
-    (function step(now) {
-      const k = Math.min(1, (now - t0) / dur);
-      const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; 
-      drawTrail(F1, A0 * e, true);
-      if (k < 1) requestAnimationFrame(step); else retracting = false;
-    })(t0);
-  }, 950);
+    setTimeout(() => {
+      const t0 = performance.now(), dur = 900;
+      (function step(now) {
+        const k = Math.min(1, (now - t0) / dur);
+        const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        draw(F1, A0 * e, true);
+        if (k < 1) requestAnimationFrame(step); else retracting = false;
+      })(t0);
+    }, 950);
 
-  // reset
-  setTimeout(() => {
-    svg.style.transition = 'none'; g.style.transition = 'none';
-    svg.style.transform = ''; g.style.strokeWidth = '';
-    body.classList.remove('leaving', 'handoff'); g.classList.remove('keep');
-    walk.style.transition = '';
-    svg.getBoundingClientRect();
-    svg.style.transition = ''; g.style.transition = '';
-    busy = false;
+    setTimeout(() => {
+      svg.style.transition = 'none'; g.style.transition = 'none';
+      svg.style.transform = ''; g.style.strokeWidth = '';
+      body.classList.remove('leaving', 'handoff'); g.classList.remove('keep');
+      el.style.transition = '';
+      svg.getBoundingClientRect();
+      svg.style.transition = ''; g.style.transition = '';
+      done();
     }, 2000);
+  }
+
+  return { update, enter, openFrom, hint: cfg.hint };
+}
+
+
+// transition
+const SCENES = {
+  walk: makeScene({
+    hash: 'walk', section: 'walk', track: 'track', trail: 'trail', tip: 'tip', grad: 'tailFade',
+    axis: 'y', W: 1000, H: 1810, start: { x: 80, y: 1770 }, firstEnd: 1446.5,
+    ANGLE: 25, K: 5, fade: 120, hint: 'SCROLL UP ↑'
+  }),
+  birthday: makeScene({
+    hash: 'birthday', section: 'birthday', track: 'htrack', trail: 'trailB', tip: 'tipB', grad: 'tailFadeB',
+    axis: 'x', W: 2700, H: 1000, start: { x: 2560, y: 380 }, firstEnd: 2280, from: 'start',
+    ANGLE: 0, K: 5, fade: 150, hint: 'SCROLL ←'
+  })
+};
+
+let busy = false;
+function openPage(page, g) {
+  const scene = SCENES[page];
+  if (!scene) { go(page); return; }
+  if (busy) return;
+  busy = true;
+  scene.openFrom(g, () => { busy = false; });
+}
+
+if (pageVideo) {
+  const tile = pageVideo.closest('.ph');
+  pageVideo.volume = .9;
+  const playIt = () => {
+    pageVideo.muted = !audioOK;
+    const p = pageVideo.play();
+    if (p) p.catch(() => { pageVideo.muted = true; pageVideo.play().catch(() => {}); });
+  };
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && body.classList.contains('birthday')) playIt(); else pageVideo.pause();
+  }, { root: document.getElementById('birthday'), threshold: .6 }).observe(tile);
+  tile.addEventListener('click', () => { if (pageVideo.paused) playIt(); else pageVideo.pause(); });
+  pageVideo.addEventListener('play',  () => tile.classList.remove('paused'));
+  pageVideo.addEventListener('pause', () => tile.classList.add('paused'));
 }
 
 function route() {
-  const on = location.hash === '#walk';              
-  if (!on) setTimeout(applyVisited, 900);                 
-  body.classList.toggle('walk', on);               
-  hint.style.display = on ? '' : 'none';
-  if (on) {
-    body.classList.remove('hov');
-    requestAnimationFrame(() => {
-      walk.scrollTop = walk.scrollHeight;  
-      update();
-    });
+  const page = location.hash.slice(1);
+  const scene = SCENES[page];
+  if (!scene) setTimeout(applyVisited, 900);
+  for (const name in SCENES) body.classList.toggle(name, name === page);
+  hint.style.display = scene ? '' : 'none';
+  if (pageVideo && page !== 'birthday') pageVideo.pause();
+  if (scene) { hint.textContent = scene.hint; scene.enter(); }
   }
-}
 addEventListener('hashchange', route);  
 
 // Three ways back to the main page
 document.getElementById('back').onclick  = () => { location.hash = ''; };   // corner icon
 document.getElementById('fback').onclick = () => { location.hash = ''; };   // floating arrow
-addEventListener('keydown', e => {                                          // Esc key
-  if (e.key === 'Escape' && body.classList.contains('walk')) location.hash = '';
-});
 
-// scroll on walk
-const L = trail.getTotalLength();                           // total length of the orange trail
-
-function lenAt(v) {
-    let lo = 0, hi = L;
-    for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; trail.getPointAtLength(m)[A] > v ? lo = m : hi = m; }
-    return lo;
-}
-
-const F1 = lenAtY(1446.5) / L;                              // share = the stroke's shape)
-const A0 = F1 * .45;                                        // upper part of first curve
-const START_Y = trail.getPointAtLength(F1 * L).y;           
-const END_Y = trail.getPointAtLength(L).y;                  
-const grad = document.getElementById('tailFade');
-let retracting = false;                                     // true while the page transition is shortening the stroke
-
-
-function drawTrail(f, a = 0, glow = false) {
-  trail.style.strokeDasharray = `${f - a} 2`;            
-  trail.style.strokeDashoffset = -a;              
-  const pa = trail.getPointAtLength(a * L), pf = trail.getPointAtLength(f * L);
-  grad.setAttribute('y1', pa.y);           
-  grad.setAttribute('y2', pa.y - 120);
-  tip.setAttribute('transform', `translate(${pf.x} ${pf.y})`);
-  tip.style.opacity = glow ? 1 : 0;
-}
-
-function update() {
-  const vh = walk.clientHeight;
-  const max = Math.max(1, walk.scrollHeight - vh);
-  const started = walk.scrollTop < max - 4;              
-  const s = walk.scrollTop / max;            
-
-  // The tip stays put until scroll
-  const f = started ? Math.max(F1, lenAtY(END_Y + (START_Y - END_Y) * s) / L) : F1;
-  if (!retracting) drawTrail(f, A0, !started);      
-
-  // fade in photos
-  track.querySelectorAll('.ph,.note').forEach(el => {
-    const r = el.getBoundingClientRect();
-    if (r.top < vh * .85 && r.bottom > vh * .05) el.classList.add('in');
-  });
-
-  hint.classList.toggle('gone', walk.scrollTop < walk.scrollHeight - vh - 120);
-}
-
-walk.addEventListener('scroll', update, { passive: true });
-addEventListener('resize', update);
+addEventListener('resize', () => { const s = SCENES[location.hash.slice(1)]; if (s) s.update(); });
 
 let tt;
 function toast(msg) {
@@ -279,7 +328,7 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(tt);
-  tt = setTimeout(() => t.classList.remove('show'), 2200); 
+  tt = setTimeout(() => t.classList.remove('show'), 2200);
 }
 
 route();   
