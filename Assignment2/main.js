@@ -29,6 +29,10 @@ const TYPES = {
   ".gif": "image/gif",
   ".webp": "image/webp",
   ".woff2": "font/woff2",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
 };
 const PRIVATE = ["main.js"];
 

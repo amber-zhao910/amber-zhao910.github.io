@@ -1,5 +1,5 @@
 // SEASONS
-const GRADUATION = "2027-05-27";
+const GRADUATION = "2027-05-30";
 const CEREMONY_START = "10:00";
 const CEREMONY_END = "13:00";
 const SCHOOL_STARTS = "2027-09-08";
@@ -10,40 +10,40 @@ const GREEN_WHITE = { background: "#8db955", text: "#ffffff", past: "#ffffff", c
 const SEASONS = [
   {
     id: "fall",
-    number: "01",
+    timelineColor: "#f28c38",
     starts: "2026-09-09",
-    colors: { background: "#6b8e5a", text: "#ffffff", past: "#ffffff", current: "#ffffff", future: "#2f2f2f" },
+    colors: { background: "#6b8e5a", text: "#ffffff", past: "#ffffff", current: "#ffffff", future: "#ffffff" },
     description:
       "Fall is the start of the new semester, the last of firsts for seniors. The leaves are changing, but graduation seems very far away...",
   },
   {
     id: "winter",
-    number: "02",
+    timelineColor: "#5da9e9",
     starts: "2026-12-12",
     colors: { background: "#e5e5e5", text: "#5da9e9", past: "#5da9e9", current: "#5da9e9", future: "#2f2f2f" },
     description:
-      "Our last semester arrives in a flurry of snow. We brave the frosty air with scarves and mittens to add our own creation to the main green.",
+      "Snow days and holidays! Getting cozy for our last winter in college. We have arrived in the year we graduate.",
   },
   {
     id: "spring",
-    number: "03",
+    timelineColor: "#f85b7a",
     starts: "2027-04-05",
-    colors: { background: "#8db955", text: "#ffffff", past: "#ffffff", current: "#f4b6c2", future: "#ffffff" },
+    colors: { background: "#8db955", text: "#ffffff", past: "#ffffff", current: "#f85b7a", future: "#ffffff" },
     description:
       "The weather is warming and the snow has melted away to reveal the green ready for frolicking once more.",
   },
   {
     id: "commencement",
-    number: "04",
-    starts: "2027-05-27",
-    description: "Today is graduation.",
+    timelineColor: "#e3b341",
+    starts: "2027-05-30",
+    description: "Graduation is finally here today.",
     // Graduation day time based
     beforeCeremony: {
       colors: { background: "#8db955", text: "#ffffff", past: "#ffffff", current: "#2f2f2f", future: "#ffffff" },
       headline: "Today...",                       // + "… hours remaining" underneath
     },
     duringCeremony: {
-      colors: { background: "#7b2e1a", text: "#f2c94c", past: "rgba(227,179,65,0.81)", current: "#f28c38", future: "rgba(227,179,65,0.81)" },
+      colors: { background: "#7b2e1a", text: "#f2c94c", past: "rgba(227,179,65,0.81)", current: "#f28c38", future: "#ffffff" },
       headline: "Commencement",
     },
     afterCeremony: {
@@ -53,12 +53,12 @@ const SEASONS = [
   },
   {
     id: "summer",
-    number: "05",
-    starts: "2027-05-28",
+    timelineColor: "#f2f24c",
+    starts: "2027-05-31",
     colors: GREEN_WHITE,
     headline: "Summer Break",                     // + "… days till school" underneath
     description:
-      "The green echoes with the memories of the past graduation. Already, another countdown has begun, signaling the next class of seniors.",
+      "The countdown is gone for graduation, but another one begins for a new round of seniors. The cycle begins every year.",
   },
 ];
 
@@ -119,6 +119,7 @@ function showSeason() {
   currentLook = look;
   currentSeason = season.id;
   setTimeout(() => draw(), 0);
+  makeScatter(season.id);
 
   let colors = season.colors;
   let headline = season.headline || "";
@@ -126,7 +127,7 @@ function showSeason() {
 
   if (season.id === "commencement") {
     let part;
-    if (index < todayINdex) part = season.duringCeremony;
+    if (index < todayIndex) part = season.duringCeremony;
     else if (now < atTime(now, CEREMONY_START)) part = season.beforeCeremony;
     else if (now < atTime(now, CEREMONY_END)) part = season.duringCeremony;
     else part = season.afterCeremony;
@@ -144,7 +145,6 @@ function showSeason() {
     const n = daysBetween(today, day(SCHOOL_STARTS));
     subline = n > 1 ? `${n} days till school` : n === 1 ? "1 day till school" : "";
   }
-  document.documentElement.style.removeProperty("--shade");
   for (const [name, value] of Object.entries(colors)) {
     document.documentElement.style.setProperty(`--${name === "background" ? "bg" : name}`, value);
   }
@@ -152,13 +152,11 @@ function showSeason() {
   const days = daysBetween(today, day(GRADUATION));
   const title = days > 1 ? `${days} days left` : days === 1 ? "1 day left" : "";
   const fullDate = (d) => d.toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"});
-  const longDate = fullDate (now);
-
-  document.getElementById("eyebrow").textContent = `${season.number} — ${longDate}`;
   document.getElementById("title").textContent = title;
   document.getElementById("title").hidden = headline !== "" || title === "";
+
   let dateLine = `till ${fullDate(day(GRADUATION))} commencement`;
-  if (SEASONS[todayIndex].id === "summer") dateLine = 'till ${fullDate(day(SCHOOL_STARTS))} school starts';
+  if (SEASONS[todayIndex].id === "summer") dateLine = `till ${fullDate(day(SCHOOL_STARTS))} school starts`;
   document.getElementById("date").textContent = dateLine;
   document.getElementById("description").textContent = season.description;
 
@@ -166,6 +164,12 @@ function showSeason() {
   document.getElementById("headline-main").textContent = headline;
   document.getElementById("headline-sub").textContent = subline;
   document.getElementById("headline-sub").hidden = subline === "";
+
+  // tree shadow spin
+  const minutesToday = now.getHours() * 60 + now.getMinutes();
+  const spin = (minutesToday - 720) / 1440 * 360;
+  document.querySelector(".shadow-spin").style.setProperty("--spin", spin + "deg");
+  document.querySelector(".shadow-spin").hidden = season.id === "winter";
 
   // timeline
   const todaySeason = SEASONS[todayIndex];
@@ -185,12 +189,12 @@ function showSeason() {
     if (i === index) steps[i].classList.add("shown");
   }
   for (let i = 0; i < lines.length; i++) {
-    lines[i].classList.remove("reached", "shown");
+    lines[i].classList.remove("reached", "progress");
     // reached is every season before it plus today's
-    if (i <= todayIndex) lines[i].classList.add("reached"); 
-    if (i === index) lines[i].classList.add("shown");
+    if (i < todayIndex) lines[i].classList.add("reached"); 
+    if (i === todayIndex) lines[i].classList.add("progress");
   }
-  document.querySelector(".timeline").style.setProperty("--reached", todaySeason.timelineColor);
+  document.querySelector(".timeline").style.setProperty("--reached", season.timelineColor);
   if (todayIndex < lines.length) lines[todayIndex].style.setProperty("--progress", percent + "%");
 }
 
@@ -200,6 +204,35 @@ for (let i=0; i < timelineSteps.length; i++) {
     pickedSeason = SEASONS[i].id;
     showSeason();
   });
+}
+
+//leaves and petals
+const scatter = document.getElementById("scatter");
+const LEAF_COLORS = ["#f28c38", "#e8742c", "#e3b341"];
+const PETAL_COLORS = ["#ffffff", "#f4b6c2"];
+let scatterSeason = ""; // which season the pieces are for right now
+
+function makeScatter(season) {
+  if (season === scatterSeason) return; // already showing the right ones
+  scatterSeason = season;
+  scatter.innerHTML = ""; // remove the old pieces
+
+  let colors;
+  if (season === "fall") colors = LEAF_COLORS;
+  else if (season === "spring") colors = PETAL_COLORS;
+  else return; // no leaves or petals in other seasons
+
+  for (let i = 0; i < 120; i++) {
+    const piece = document.createElement("span");
+    piece.className = "piece";
+    // Math.sqrt makes numbers near 1 more likely than near 0,
+    // so there are lots of pieces on the right and fewer and fewer toward the left
+    piece.style.left = Math.sqrt(Math.random()) * 100 + "%";
+    piece.style.top = 8 + Math.random() * 92 + "%";   // below the top bar
+    piece.style.background = colors[i % colors.length];
+    piece.style.setProperty("--turn", Math.random() * 360 + "deg");
+    scatter.appendChild(piece);
+  }
 }
 
 showSeason();
@@ -220,6 +253,7 @@ const BLANKET_SEATS = [-70, 0, 70];  // 3 people per blanket
 const CAP_SCALE = 1.6;       
 
 const ROOM = { person: 58, snowman: 82, cap: 22 * CAP_SCALE + 6, blanket: 125 };
+const TEXT_ROOM = { person: 70, snowman: 112, cap: 52 }
 const textRoom = () => TEXT_ROOM [currentLook] * figmaPx();
 const GROUP_GAP = 80; 
 const SPACING = { person: 10, snowman: 60, cap: 70};
@@ -320,7 +354,7 @@ function isClear(pt, r, others, extra = 0, textR = r, zones = textZones()) {
   return others.every((o) => Math.hypot(o.x - pt.x, o.y - pt.y) >= r + o.r + extra);
 }
 
-function nearestClear(pt, fits, taken = [], miniGap = 0) {
+function nearestClear(pt, fits, taken = [], minGap = 0) {
   const p = figmaPx();
   for (let dist = 10 * p; dist < 900 * p; dist += 10 * p) {
     for (let k = 0; k < 24; k++) {
@@ -358,10 +392,24 @@ function blanketFits(c, angle, others) {
   });
 }
 
+function roomiestSpot() {
+  const p = figmaPx(), r = ROOM[currentLook] * p, tr = textRoom(), zones = textZones();
+  const taken = shownVisitors().map(toPixels);
+  let best = null, bestDist = -1;
+  for (let i = 0; i < 600; i++) {
+    const pt = { x: Math.random() * innerWidth, y: Math.random() * innerHeight };
+    if (!isClear(pt, r, [], 0, tr, zones)) continue;
+    const d = taken.length ? Math.min(...taken.map((t) => Math.hypot(t.x - pt.x, t.y - pt.y))) : Infinity;
+    if (d > bestDist) { best = pt; bestDist = d; }
+  }
+  return best || { x: innerWidth * 0.75, y: innerHeight * 0.3 };
+}
+
 function spotNearGroup(first) {
   const p = figmaPx();
   const reach = TEXT_ROOM[currentLook] * p; //how far from middle
   const gap = GROUP_SPACING[currentLook] * p; // smallest distance
+  const zones = textZones();
   const everyone = shownVisitors();
 
   for (let i = 0; i < 200; i++) {
@@ -442,7 +490,7 @@ function placeVisitor() {
     if (v.groupId === last.groupId && v.joined < first.joined) first = v;
   }
   let spot = spotNearGroup(toPixels(first));
-  if (spot === null) spot = roomiestspot();
+  if (spot === null) spot = roomiestSpot();
   const pos = toPercent(spot);
   return {groupId: last.groupId, x: pos.x, y: pos.y};
 }
@@ -499,14 +547,17 @@ const FIGURES = {
     const w = three ? 139 : 85;
     const h = three ? 174 : 99;
     const head = three ? { x: 93, y: 25 } : { x: 54, y: 25 };
+    const ball = (cx, cy, rx, ry) => {
+      const shift = Math.round(rx * 0.15);
+      return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#c6c6c6"/>
+              <ellipse cx="${cx + shift}" cy="${cy}" rx="${rx - shift}" ry="${ry - 1}" fill="#d9d9d9"/>`;
+    };
     const balls = three
-      ? `<ellipse cx="60" cy="162.5" rx="60" ry="11.5" fill="#5b7fb5"/>
-         <ellipse cx="93" cy="25" rx="27" ry="25" fill="#d9d9d9"/>
-         <ellipse cx="92.5" cy="68" rx="31.5" ry="31" fill="#d9d9d9"/>
-         <ellipse cx="93" cy="128.5" rx="46" ry="45.5" fill="#d9d9d9"/>`
-      : `<ellipse cx="32.5" cy="87.5" rx="32.5" ry="11.5" fill="#5b7fb5"/>
-         <ellipse cx="54" cy="25" rx="27" ry="25" fill="#d9d9d9"/>
-         <ellipse cx="53.5" cy="68" rx="31.5" ry="31" fill="#d9d9d9"/>`;
+      ? ball(93, 25, 27, 25) + ball(92.5, 68, 31.5, 31) + ball(93, 128.5, 46, 45.5)
+      : ball(54, 25, 27, 25) + ball(53.5, 68, 31.5, 31);
+    const ground = three
+      ? `<ellipse cx="60" cy="162.5" rx="60" ry="11.5" fill="#7d9bcb"/>`
+      : `<ellipse cx="32.5" cy="87.5" rx="32.5" ry="11.5" fill="#7d9bcb"/>`;
     const eyes = t.eyes
       ? `<circle cx="${head.x - 5}" cy="${head.y - 8}" r="2.6" fill="#2f2f2f"/>
          <circle cx="${head.x + 7}" cy="${head.y - 8}" r="2.6" fill="#2f2f2f"/>`
@@ -514,10 +565,11 @@ const FIGURES = {
     const nose = t.nose
       ? `<polygon points="${head.x},${head.y - 3} ${head.x},${head.y + 5} ${head.x + 18},${head.y + 2}" fill="#dd642f"/>`
       : "";
-    const flip = t.facing === "left" ? `transform="translate(${w} 0) scale(-1 1)"` : "";
+    const turn = t.facing === "left" ? `transform="translate(${head.x * 2} 0) scale(-1 1)"` : "";
     return {
       w, h, rotate: 0,
-      svg: `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><g ${flip}>${balls}${eyes}${nose}</g></svg>`,
+      svg: `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg"><g ${turn}>${balls}${eyes}${nose}</g></svg>`,
+      shadow: `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${ground}</svg>`,
     };
   },
 
@@ -549,6 +601,56 @@ try {
 } catch {}
 if (!myId) myId = randomId();
 
+// sound
+const music = document.getElementById("music");
+const crowd = document.getElementById("crowd");
+music.volume = 0.35;
+const soundButton = document.getElementById("sound-button");
+let soundOn = false;
+let lawnReady = false;
+
+soundButton.addEventListener("click", () => {
+  soundOn = !soundOn; // flip on/off
+  if (soundOn) {
+    music.play();
+    crowd.play();
+    soundButton.classList.add("on");
+    soundButton.setAttribute("aria-label", "Turn sound off");
+  } else {
+    music.pause();
+    crowd.pause();
+    soundButton.classList.remove("on");
+    soundButton.setAttribute("aria-label", "Turn sound on");
+  }
+});
+
+function playPop() {
+  if (soundOn) new Audio("pop.mp3").play(); // a new copy each time, so pops can overlap
+}
+
+function setCrowdVolume(people) {
+  let level = Math.ceil(people / 10);
+  if (level > 5) level = 5;
+  crowd.volume = level / 10;
+}
+
+// hover label
+const tooltip = document.getElementById("tooltip");
+function showTooltip(id) {
+  const v = visitors[id];
+  const time = new Date(v.joined).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  if (id === myId) tooltip.innerHTML = `<strong>me!</strong> entered ${time}`;
+  else tooltip.textContent = `entered ${time}`;
+  tooltip.classList.add("show");
+}
+function moveTooltip(e) {
+  tooltip.style.left = e.clientX + "px";
+  tooltip.style.top = e.clientY + "px";
+}
+function hideTooltip() {
+  tooltip.classList.remove("show");
+}
+
 //   past hour = everyone on the lawn
 //   here now  = everyone with the page open right now
 function showCounts() {
@@ -557,7 +659,8 @@ function showCounts() {
   const pastHour = all.filter((v) => v.online || (v.left && now - v.left < FADE_TIME)).length;
   const active = all.filter((v) => v.online).length;
   document.getElementById("viewing").textContent =
-    `${pastHour} ${pastHour === 1 ? "visitor" : "visitors"} in the past hour  ·  ${active} here now`;
+    `${pastHour} ${pastHour === 1 ? "visitor" : "visitors"} in the past hour  |  ${active} here now`;
+  setCrowdVolume(active);
 }
 
 function draw() {
@@ -571,6 +674,10 @@ function draw() {
 
   lawn.querySelectorAll(".visitor").forEach((el) => {
     if (!shown.has(el.dataset.id)) el.remove();
+  });
+
+  lawn.querySelectorAll(".snow-shadow").forEach((el) => {
+    if (!shown.has(el.dataset.id) || currentLook !== "snowman") el.remove();
   });
 
   const blankets = new Set();
@@ -590,8 +697,13 @@ function draw() {
       el.innerHTML = BLANKET_SVG;
       lawn.prepend(el); 
     }
-    el.style.left = info.x + "%";
-    el.style.top = info.y + "%";
+    const c = toPixels(info);
+    const fits = (q) => BLANKET_EDGE.every(([dx, dy]) => clearOfText(offset(q, dx, dy, info.angle), 4 * p, zones));
+    const spot = fits(c) ? c : nearestClear(c, fits);
+    moved[id] = { x: spot.x - c.x, y: spot.y - c.y };
+    const bp = toPercent(spot);
+    el.style.left = bp.x + "%";
+    el.style.top = bp.y + "%";
     el.style.setProperty("--rot", info.angle + "deg");
     el.classList.toggle("offline", info.members.every((m) => !m.online));
   }
@@ -604,8 +716,16 @@ function draw() {
       el = document.createElement("div");
       el.className = "visitor";
       el.dataset.id = v.id;
-      if (v.id === myId) el.classList.add("me");
+      el.addEventListener("mouseenter", () => showTooltip(el.dataset.id));
+      el.addEventListener("mousemove", moveTooltip);
+      el.addEventListener("mouseleave", hideTooltip);
       lawn.appendChild(el);
+      if (v.id === myId) {
+        el.classList.add("me");
+        setTimeout(playPop, 600);
+      } else if (lawnReady) {
+        playPop();
+      }
     }
 
     if (el.dataset.look !== currentLook) {
@@ -634,9 +754,27 @@ function draw() {
     }
     placed.push(pt);
     const vp = toPercent(pt);
-    el.style.left = v.x + "%";
-    el.style.top = v.y + "%";
+    el.style.left = vp.x + "%";
+    el.style.top = vp.y + "%";
     el.classList.toggle("offline", !v.online);
+
+    if (currentLook === "snowman") {
+      let sh = lawn.querySelector(`.snow-shadow[data-id="${v.id}"]`);
+      if (!sh) {
+        sh = document.createElement("div");
+        sh.className = "snow-shadow";
+        sh.dataset.id = v.id;
+        if (v.id === myId) sh.classList.add("me");
+        const figure = FIGURES.snowman(traitsFor(v.id), v);
+        sh.innerHTML = figure.shadow;
+        sh.style.setProperty("--w", figure.w);
+        sh.style.setProperty("--h", figure.h);
+        lawn.prepend(sh);
+      }
+      sh.style.left = vp.x + "%";
+      sh.style.top = vp.y + "%";
+      sh.classList.toggle("offline", !v.online);
+    }
   }
 }
 
@@ -685,6 +823,7 @@ function connect() {
       };
       sendMessage(JSON.stringify({ type: "join", visitor: me }));
       draw();
+      lawnReady = true;
     }
 
     if (msg.type === "update") {
@@ -700,3 +839,18 @@ function connect() {
 }
 
 connect();
+
+// ABOUT
+const aboutLayer = document.getElementById("about-layer");
+
+document.getElementById("about-button").addEventListener("click", () => {
+  aboutLayer.classList.add("open");
+});
+
+document.getElementById("about-close").addEventListener("click", () => {
+  aboutLayer.classList.remove("open");
+});
+
+aboutLayer.addEventListener("click", (e) => {
+  if (e.target === aboutLayer) aboutLayer.classList.remove("open");
+});
