@@ -143,8 +143,7 @@ function showSeason() {
 
   if (season.id === "summer") {
     const n = daysBetween(today, day(SCHOOL_STARTS));
-    subline = n > 1 ? `${n} days till school` : n === 1 ? "1 day till school" : "";
-  }
+    subline = n > 1 ? `${n} days left` : n === 1 ? "1 day left" : "";  }
   for (const [name, value] of Object.entries(colors)) {
     document.documentElement.style.setProperty(`--${name === "background" ? "bg" : name}`, value);
   }
